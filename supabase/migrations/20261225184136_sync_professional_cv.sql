@@ -1,0 +1,13 @@
+-- CV synchronization: optional demo links and owner-editable project metadata.
+begin;
+alter table public.projects alter column live_url drop not null;
+alter table public.projects add column status text not null default 'completed'
+  check (status in ('completed', 'in_progress'));
+alter table public.projects add column category text not null default 'Project';
+alter table public.projects add column technologies text[] not null default '{}';
+alter table public.projects add column github_is_private boolean not null default false;
+update public.projects set title='Bikhtisar', description='Built editorial workflows with role-based access control, PostgreSQL row-level security, content review, and scheduled publishing. Developed an Android/iOS app sharing the website''s Supabase backend, with content feeds, search, and persistent query caching.', live_url='https://www.bikhtisar.site/', github_url='https://github.com/NoorFarra/bikhtisar', status='completed', category='Arabic Media Website & Mobile App', technologies=array['JavaScript','TypeScript','React Native','Expo','Supabase','PostgreSQL']::text[], github_is_private=true, is_featured=true, display_order=0 where (title='Bikhtisar' or live_url='https://www.bikhtisar.site/');
+update public.projects set title='S2 TURBO', description='Developing a parts catalog and interactive 3D garage with vehicle fitment checks, upgrade previews, and saved configurations. Implementing Supabase authentication, ownership-based data access, and transactional order logic with server-side stock and price validation.', live_url=null, github_url=null, status='in_progress', category='Automotive Customization Platform; Graduation Project in Progress', technologies=array['JavaScript','Three.js','Supabase','PostgreSQL','Vite']::text[], github_is_private=false, is_featured=false, display_order=1 where title in ('S2 TURBO');
+update public.projects set title='Wajehti', description='Built a responsive Arabic dashboard integrating weather, prayer-time, and currency APIs alongside search and website shortcuts. Implemented an eight-hour local cache for exchange rates, with loading and error states for external data.', live_url='https://wajehtii.vercel.app/', github_url='https://github.com/NoorFarra/Wajehti', status='completed', category='Arabic Daily Information Dashboard', technologies=array['React','JavaScript','Tailwind CSS','Vite','REST APIs']::text[], github_is_private=false, is_featured=false, display_order=2 where (title in ('Wajehti', 'Wajehti Platform') or live_url='https://wajehtii.vercel.app/');
+notify pgrst, 'reload schema';
+commit;

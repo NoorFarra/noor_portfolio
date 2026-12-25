@@ -137,14 +137,32 @@
         </div>
 
         <div class="form-group">
-          <label for="projectLiveUrl">Live Application URL</label>
-          <input type="url" id="projectLiveUrl" placeholder="https://example.com" required />
+          <label for="projectLiveUrl">Live Application URL <span class="optional-label">(optional)</span></label>
+          <input type="url" id="projectLiveUrl" placeholder="https://example.com" aria-describedby="projectLiveHelp" />
+          <small class="helper-text" id="projectLiveHelp">Leave blank if there is no public demo.</small>
         </div>
 
         <div class="form-group">
           <label for="projectGithubUrl">GitHub Repository URL <span class="optional-label">(optional)</span></label>
           <input type="url" id="projectGithubUrl" placeholder="https://github.com/NoorFarra/project" maxlength="2048" aria-describedby="projectGithubHelp" />
           <small class="helper-text" id="projectGithubHelp">Leave blank to hide the GitHub link.</small>
+          <label><input type="checkbox" id="projectGithubPrivate" /> Private repository</label>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="projectStatus">Project status</label>
+            <select id="projectStatus"><option value="completed">Completed</option><option value="in_progress">In progress</option></select>
+          </div>
+          <div class="form-group">
+            <label for="projectCategory">Category</label>
+            <input type="text" id="projectCategory" placeholder="e.g. Website & Mobile App" maxlength="200" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="projectTechnologies">Technologies</label>
+          <input type="text" id="projectTechnologies" placeholder="TypeScript, React, Supabase" aria-describedby="projectTechHelp" />
+          <small class="helper-text" id="projectTechHelp">Separate technologies with commas.</small>
         </div>
 
         <div class="form-grid">

@@ -110,41 +110,53 @@ function renderPublishedProjects(rows) {
   const fragment = document.createDocumentFragment();
   const normalize = value => safeUrl(value)?.replace(/\/$/, '');
   for (const [index, row] of rows.entries()) {
-    const known = PROJECTS.find(project => normalize(project.live_url) === normalize(row.live_url));
+    const known = PROJECTS.find(project =>
+      (row.live_url && normalize(project.live_url) === normalize(row.live_url)) ||
+      project.title.toLowerCase() === row.title.toLowerCase());
     const card = template.cloneNode(true);
     card.classList.toggle('featured', index === 0);
     card.classList.add('in-view');
     card.dataset.project = known?.id || row.id;
     card.querySelector('h3').textContent = row.title;
     card.querySelector('.project-description').textContent = row.description;
-    card.querySelector('.project-category').textContent = known?.category || 'Project';
-    card.querySelector('.project-overline').textContent = known?.id === 's2-turbo' ? 'Interactive web experience' : known?.id === 'bikhtisar' ? 'Web & mobile' : known?.id === 'wajehti' ? 'Everyday utility' : 'Selected project';
+    card.querySelector('.project-category').textContent = row.category || 'Project';
+    card.querySelector('.project-overline').textContent = row.status === 'in_progress' ? 'In progress' : known?.id === 'bikhtisar' ? 'Web & mobile' : known?.id === 'wajehti' ? 'Everyday utility' : 'Selected project';
     const image = card.querySelector('img');
     const fallback = known?.image_url || 'assets/project-placeholder.svg';
     image.src = safeUrl(row.image_url) || fallback;
     image.alt = `${row.title} project screenshot`;
     image.addEventListener('error', () => { image.src = fallback; }, { once: true });
     const technologies = card.querySelector('.project-tech');
-    const chip = technologies.firstElementChild?.cloneNode();
     technologies.replaceChildren();
-    for (const technology of known?.technologies || []) {
-      const element = chip?.cloneNode() || document.createElement('span');
+    for (const technology of row.technologies || []) {
+      const element = document.createElement('span');
+      element.className = 'tech-chip';
       element.textContent = technology;
       technologies.append(element);
     }
     const links = card.querySelector('.project-links');
-    const viewLink = links.querySelector('a').cloneNode(true);
     links.replaceChildren();
+    function addLink(url, text, className) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = text;
+      link.className = className;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      links.append(link);
+    }
     const liveUrl = safeUrl(row.live_url);
-    if (liveUrl) { viewLink.href = liveUrl; links.append(viewLink); }
     let githubUrl = null;
     try { githubUrl = normalizeGithubUrl(row.github_url); } catch { /* Ignore invalid external links. */ }
     if (githubUrl) {
-      const github = viewLink.cloneNode();
-      github.textContent = 'GitHub';
-      github.href = githubUrl;
-      github.className = 'project-github';
-      links.append(github);
+      addLink(githubUrl, row.github_is_private ? 'GitHub (private)' : 'GitHub', 'project-github');
+    }
+    if (liveUrl) addLink(liveUrl, 'Live Demo', 'project-visit');
+    if (!links.childElementCount && row.status === 'in_progress') {
+      const status = document.createElement('span');
+      status.className = 'project-status';
+      status.textContent = 'In progress';
+      links.append(status);
     }
     fragment.append(card);
   }
@@ -169,7 +181,7 @@ async function loadPublishedProjects() {
     const { supabase, ensureSupabase } = await import('./supabase-client.js');
     ensureSupabase();
     const { data, error } = await supabase.from('projects')
-      .select('id,title,description,image_url,live_url,github_url,is_published,is_featured,display_order,created_at')
+      .select('id,title,description,image_url,live_url,github_url,status,category,technologies,github_is_private,is_published,is_featured,display_order,created_at')
       .eq('is_published', true)
       .order('is_featured', { ascending: false })
       .order('display_order', { ascending: true })

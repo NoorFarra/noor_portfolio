@@ -37,6 +37,10 @@ const fields = {
   description: qs("#projectDescription"),
   liveUrl: qs("#projectLiveUrl"),
   githubUrl: qs('#projectGithubUrl'),
+  githubPrivate: qs('#projectGithubPrivate'),
+  status: qs('#projectStatus'),
+  category: qs('#projectCategory'),
+  technologies: qs('#projectTechnologies'),
   isFeatured: qs("#projectFeatured"),
 };
 
@@ -160,8 +164,9 @@ function renderProjects(projects) {
           <p class="project-description">${escapeHtml(project.description)}</p>
           <div class="project-meta">
             <span>${project.is_published ? "Published" : "Draft"}</span>
-            <a href="${escapeHtml(project.live_url)}" target="_blank" rel="noreferrer" class="project-link">Live ↗</a>
-            ${project.github_url ? `<a href="${escapeHtml(project.github_url)}" target="_blank" rel="noopener noreferrer" class="project-link">GitHub</a>` : ''}
+            ${project.status === 'in_progress' ? '<span>In progress</span>' : ''}
+            ${project.github_url ? `<a href="${escapeHtml(project.github_url)}" target="_blank" rel="noopener noreferrer" class="project-link">GitHub${project.github_is_private ? ' (private)' : ''}</a>` : ''}
+            ${project.live_url ? `<a href="${escapeHtml(project.live_url)}" target="_blank" rel="noopener noreferrer" class="project-link">Live ↗</a>` : ''}
           </div>
         </div>
       </article>
@@ -188,8 +193,12 @@ function fillForm(project) {
   fields.id.value = project.id;
   fields.title.value = project.title;
   fields.description.value = project.description;
-  fields.liveUrl.value = project.live_url;
+  fields.liveUrl.value = project.live_url || '';
   fields.githubUrl.value = project.github_url || '';
+  fields.githubPrivate.checked = Boolean(project.github_is_private);
+  fields.status.value = project.status || 'completed';
+  fields.category.value = project.category || '';
+  fields.technologies.value = (project.technologies || []).join(', ');
   fields.githubUrl.setCustomValidity('');
   fields.isFeatured.value = String(project.is_featured);
   currentPreviewUrl = project.image_url || "";
@@ -267,16 +276,23 @@ els.projectForm?.addEventListener("submit", async (event) => {
     const payload = {
       title: fields.title.value.trim(),
       description: fields.description.value.trim(),
-      live_url: fields.liveUrl.value.trim(),
+      live_url: fields.liveUrl.value.trim() || null,
       github_url: githubUrl,
+      github_is_private: Boolean(githubUrl && fields.githubPrivate.checked),
+      status: fields.status.value,
+      category: fields.category.value.trim() || 'Project',
+      technologies: [...new Set(fields.technologies.value.split(',').map(value => value.trim()).filter(Boolean))],
       image_url: imageUrl,
       is_featured: fields.isFeatured.value === "true",
       is_published: true,
       updated_at: new Date().toISOString(),
     };
 
-    if (!payload.title || !payload.description || !payload.live_url) {
+    if (!payload.title || !payload.description) {
       throw new Error("Please fill in all required fields.");
+    }
+    if (payload.live_url && !/^https?:\/\//i.test(payload.live_url)) {
+      throw new Error('Use an HTTPS or HTTP URL for the live application.');
     }
 
     if (id) {
